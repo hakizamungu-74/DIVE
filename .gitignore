@@ -15,6 +15,9 @@ satellite/results/*.png
 # Credentials and local configuration
 secrets/
 
+# Local SQLite database
+data/
+
 # Local build artifacts
 *.swp
 wheelhouse/

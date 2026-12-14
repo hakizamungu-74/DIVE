@@ -26,6 +26,23 @@ a Python backend and modular environmental analysis components.
 ### Core
 Responsible for coordinating requests and checking component status.
 
+### Project Storage Foundation
+The `core/database.py` module provides the reusable SQLite connection,
+directory creation, and schema initialization. It uses `DIVE_DB_PATH`
+when configured and otherwise defaults to `data/dive.db`.
+
+The `core/project_store.py` module provides validated project creation,
+retrieval, listing, and status updates. It stores project records and a
+timestamped project history in SQLite. It does not connect to external
+services or store API keys or secrets.
+
+The initial project types are `carbon`, `conservation`, `biodiversity`,
+`forest`, and `environmental_risk`. Initial statuses are `draft`, `active`,
+`paused`, `completed`, and `archived`. Status transitions are validated.
+Allowed transitions are `draft` to `active`/`archived`, `active` to
+`paused`/`completed`/`archived`, `paused` to `active`/`completed`/`archived`,
+and `completed` to `archived`.
+
 ### API
 Provides HTTP endpoints, authentication and request handling.
 
@@ -88,3 +105,12 @@ It is not yet a fully deployed production platform.
 
 Satellite and carbon outputs must be interpreted
 according to their documented scientific limitations.
+
+## 9. Project Storage Tests
+
+The project storage tests use temporary SQLite databases and do not modify
+the configured application database. Run the complete test suite with:
+
+```bash
+python -m unittest discover -s tests -v
+```
