@@ -61,7 +61,39 @@ Limitations:
 - Production security and reliability.
 - Production hosting.
 
-## 5. Verification Policy
+## 5. DIVE MVP Module Tests
+
+**Date:** 14 December 2026
+**Command:** `python -m unittest discover -s tests -v`
+
+| Test area | Result |
+|---|---|
+| Existing carbon calculator | PASS |
+| SQLite project storage foundation | PASS |
+| Carbon market storage and valuation | PASS |
+| Carbon project lifecycle/history | PASS |
+| Biodiversity species and observations | PASS |
+| Forest NDVI comparison | PASS |
+| Environmental risk rules | PASS |
+| Conservation projects/tasks/progress/report | PASS |
+| Protected FastAPI MVP integration | PASS |
+
+**Complete suite:** 25 tests passed, 0 failures.
+
+The module tests use temporary SQLite databases and do not modify the
+configured application database.
+
+## 6. MVP Limitations
+
+- Carbon market prices are illustrative samples, not live market quotes.
+- Valuation does not verify credit eligibility or issuance.
+- Carbon project lifecycle tracking does not verify or issue credits.
+- Biodiversity records are supplied records; AI predictions are labeled.
+- Forest results compare supplied NDVI datasets only.
+- Environmental risk results are preliminary rule-based assessments.
+- Conservation reports summarize supplied project records.
+
+## 7. Verification Policy
 
 Only tests actually executed and observed should be marked PASS.
 New tests must include their input, expected result and actual result.

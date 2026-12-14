@@ -16,11 +16,29 @@
 - [ ] Improve cloud and shadow masking.
 - [ ] Add more environmental indicators.
 
+## Phase 2A: DIVE MVP Modules
+- [x] Implement illustrative carbon market reference storage and valuation.
+- [x] Implement carbon project lifecycle tracking and history.
+- [x] Implement biodiversity species and observation records.
+- [x] Implement supplied NDVI dataset comparison.
+- [x] Implement rule-based environmental risk assessments.
+- [x] Implement conservation project, task, progress and report records.
+- [x] Integrate all six modules with `DIVECore` and protected API routes.
+- [x] Add automated tests for every module.
+- [ ] Add live external data providers where authorized.
+- [ ] Add production-grade validation and persistence operations.
+
 ## Phase 3: Intelligence
 - [ ] Complete Gemini integration testing.
 - [ ] Connect intelligence to environmental analysis.
 - [ ] Produce clear explanations of analysis results.
 - [ ] Test failure handling and API limits.
+
+## Phase 3A: MVP Data Quality
+- [ ] Add source provenance and data-quality workflows.
+- [ ] Add model/prediction confidence metadata.
+- [ ] Add report and export formats.
+- [ ] Add asynchronous processing for heavier analyses.
 
 ## Phase 4: Voice Assistant
 - [ ] Define voice assistant requirements.

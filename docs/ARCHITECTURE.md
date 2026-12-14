@@ -20,6 +20,7 @@ a Python backend and modular environmental analysis components.
 | Satellite data discovery | PySTAC Client |
 | Satellite data provider | Planetary Computer |
 | AI integration | Google Gemini |
+| Project storage | SQLite |
 
 ## 3. Backend Components
 
@@ -43,6 +44,18 @@ Allowed transitions are `draft` to `active`/`archived`, `active` to
 `paused`/`completed`/`archived`, `paused` to `active`/`completed`/`archived`,
 and `completed` to `archived`.
 
+### MVP Module Storage
+The database initializer also creates tables for:
+- Illustrative carbon market references
+- Carbon project lifecycle and history
+- Biodiversity species and observations
+- Forest NDVI analyses
+- Environmental risk assessments
+- Conservation projects, tasks, progress and history
+
+All module SQL uses parameterized queries. Module storage remains separate
+from API routes and external services.
+
 ### API
 Provides HTTP endpoints, authentication and request handling.
 
@@ -53,6 +66,29 @@ biomass values.
 ### Satellite
 Discovers and processes Sentinel-2 imagery, calculates NDVI
 and generates satellite maps.
+
+### Carbon Market
+Stores illustrative market reference records and estimates values from
+supplied eligible credit quantities. It does not provide live quotes.
+
+### Carbon Projects
+Tracks ordered project stages from draft through sale and records project
+updates/history. It does not verify or issue credits.
+
+### Biodiversity
+Stores species information and observations. Recorded observations and AI
+predictions are explicitly distinguished.
+
+### Forest
+Compares two supplied NDVI datasets and summarizes vegetation-index trends.
+NDVI alone does not prove deforestation or recovery.
+
+### Environmental Risk
+Applies transparent weighted rules to supplied wildfire, drought, flood and
+land-degradation indicators. Results are preliminary assessments.
+
+### Conservation
+Stores conservation objectives, budgets, tasks, progress and simple reports.
 
 ### Intelligence
 Provides the planned AI explanation and environmental reasoning layer.
@@ -77,6 +113,28 @@ Reserved for future voice input and spoken response functionality.
 | GET | /health | Component status |
 | POST | /analyze | Environmental analysis |
 | GET | /satellite/nyungwe/map | Nyungwe satellite map |
+| POST | /carbon-market/references | Create illustrative reference |
+| GET | /carbon-market/references | List references |
+| POST | /carbon-market/valuation | Estimate valuation |
+| POST | /carbon-projects | Create carbon project |
+| GET | /carbon-projects/{project_id} | Retrieve carbon project |
+| POST | /carbon-projects/{project_id}/stage | Advance stage |
+| POST | /carbon-projects/{project_id}/updates | Record update |
+| GET | /carbon-projects/{project_id}/history | Retrieve history |
+| POST | /biodiversity/species | Create species |
+| GET | /biodiversity/species | List species |
+| POST | /biodiversity/observations | Create observation |
+| POST | /biodiversity/observations/search | Search observations |
+| GET | /biodiversity/observations/{observation_id} | Retrieve observation |
+| POST | /forest/analyze | Analyze supplied NDVI datasets |
+| POST | /environmental-risk/assess | Assess supplied indicators |
+| POST | /conservation/projects | Create conservation project |
+| GET | /conservation/projects/{project_id} | Retrieve project |
+| POST | /conservation/projects/{project_id}/tasks | Add task |
+| POST | /conservation/tasks/{task_id}/complete | Complete task |
+| POST | /conservation/projects/{project_id}/progress | Record progress |
+| GET | /conservation/projects/{project_id}/summary | Retrieve summary |
+| GET | /conservation/projects/{project_id}/report | Generate report |
 
 Protected endpoints require an X-API-Key header.
 
@@ -105,6 +163,9 @@ It is not yet a fully deployed production platform.
 
 Satellite and carbon outputs must be interpreted
 according to their documented scientific limitations.
+MVP module outputs are supplied-record or rule-based results. They are not
+live market quotes, verified forecasts, external biodiversity data,
+credit verification, or proof of deforestation/recovery.
 
 ## 9. Project Storage Tests
 
