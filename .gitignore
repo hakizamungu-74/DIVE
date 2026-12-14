@@ -14,3 +14,8 @@ satellite/results/*.png
 
 # Credentials and local configuration
 secrets/
+
+# Local build artifacts
+*.swp
+wheelhouse/
+wheelhouse312/
