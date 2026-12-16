@@ -16,6 +16,7 @@ from fastapi import (
     Request
 )
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from slowapi import Limiter, _rate_limit_exceeded_handler
@@ -176,11 +177,15 @@ MAP_FILE = Path("satellite/results/nyungwe_park_ndvi_map.png")
 
 @app.get("/")
 def home():
-    return {
-        "system": "DIVE",
-        "status": "online",
-        "version": "0.1.0"
-    }
+    index_file = Path(__file__).resolve().parent / "frontend" / "index.html"
+    if not index_file.is_file():
+        return {
+            "system": "DIVE",
+            "status": "online",
+            "version": "0.1.0",
+            "frontend": "not_installed"
+        }
+    return FileResponse(index_file, media_type="text/html")
 
 
 @app.get("/health")
@@ -493,3 +498,10 @@ def get_conservation_report(
         "report",
         {"project_id": project_id}
     )
+
+
+# Serve the DIVE web interface from the same FastAPI application.
+# This mount is registered after API routes so it cannot shadow them.
+FRONTEND_DIR = Path(__file__).resolve().parent / "frontend"
+if FRONTEND_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="dive-frontend")

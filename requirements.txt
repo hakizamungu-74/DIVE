@@ -7,3 +7,4 @@ planetary-computer==1.0.0
 pystac-client==0.9.1
 requests==2.34.2
 google-genai==3.6.1
+httpx>=0.27,<1
