@@ -4,6 +4,7 @@ DIVE - Backend API
 Version 0.1.0
 """
 
+import json
 import os
 import secrets
 from pathlib import Path
@@ -13,11 +14,21 @@ from fastapi import (
     Depends,
     HTTPException,
     Header,
-    Request
+    Request,
+    UploadFile
 )
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+
+from intelligence.assistant import (
+    MAX_FILES_PER_REQUEST,
+    AssistantRequestError,
+    assistant_answer_events,
+    generate_assistant_answer,
+    parse_assistant_request,
+    verify_firebase_id_token,
+)
 
 from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -147,6 +158,23 @@ def verify_api_key(x_api_key: str = Header(default=None)):
     return True
 
 
+def verify_firebase_request(request: Request):
+    """Require a valid Firebase ID token for web interface endpoints."""
+
+    auth_header = request.headers.get("authorization", "")
+    id_token = auth_header[7:] if auth_header.startswith("Bearer ") else None
+
+    try:
+        verify_firebase_id_token(id_token)
+    except AssistantRequestError as error:
+        raise HTTPException(
+            status_code=error.status_code,
+            detail={"error": {"message": str(error)}}
+        )
+
+    return True
+
+
 def invoke_dive(component, action, payload):
     response = dive.process_request(
         component,
@@ -224,6 +252,76 @@ def nyungwe_map(
         media_type="image/png",
         filename="nyungwe_ndvi_map.png"
     )
+
+
+async def assistant_endpoint_logic(request: Request):
+    """Shared handler for the /api/assistant web interface endpoint."""
+
+    auth_header = request.headers.get("authorization", "")
+    id_token = auth_header[7:] if auth_header.startswith("Bearer ") else None
+
+    try:
+        verify_firebase_id_token(id_token)
+
+        content_type = request.headers.get("content-type", "")
+        attachments = []
+
+        if content_type.startswith("multipart/form-data"):
+            form = await request.form()
+            request_raw = form.get("request")
+            if isinstance(request_raw, UploadFile):
+                request_payload = json.loads(
+                    (await request_raw.read()).decode("utf-8")
+                )
+            elif isinstance(request_raw, str):
+                request_payload = json.loads(request_raw)
+            else:
+                raise AssistantRequestError(
+                    "A 'request' JSON field is required."
+                )
+
+            uploads = form.getlist("files")
+            if len(uploads) > MAX_FILES_PER_REQUEST:
+                raise AssistantRequestError(
+                    f"At most {MAX_FILES_PER_REQUEST} files can be attached."
+                )
+            for upload in uploads:
+                if isinstance(upload, UploadFile):
+                    attachments.append(
+                        (await upload.read(), upload.filename or "")
+                    )
+        else:
+            try:
+                request_payload = await request.json()
+            except Exception:
+                raise AssistantRequestError(
+                    "Request body must be valid JSON."
+                )
+
+        parsed = parse_assistant_request(request_payload, attachments)
+
+        answer = generate_assistant_answer(parsed)
+
+        events = "\n".join(assistant_answer_events(parsed, answer))
+        return Response(
+            content=events + "\n",
+            media_type="application/x-ndjson"
+        )
+
+    except AssistantRequestError as error:
+        raise HTTPException(
+            status_code=error.status_code,
+            detail={"error": {"message": str(error)}}
+        )
+
+
+@app.post("/api/assistant")
+@limiter.limit("10/minute")
+async def api_assistant(
+    request: Request,
+    _: None = Depends(verify_firebase_request),
+):
+    return await assistant_endpoint_logic(request)
 
 
 @app.post("/carbon-market/references")
