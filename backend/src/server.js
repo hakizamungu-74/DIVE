@@ -7,6 +7,7 @@ import { loadConfig } from "./config.js";
 import { getFirebaseAdminFirestore } from "./firebaseAdmin.js";
 import { createEntitlementService } from "./billing/entitlements.js";
 import { createTaskService } from "./tasks/taskService.js";
+import { createLiveSpeechService } from "./voice/liveSpeech.js";
 
 const config = loadConfig();
 console.info("DIVE enabled AI capabilities:", config.enabledAiCapabilities);
@@ -31,27 +32,22 @@ const taskService = createTaskService({
     assistantProvider,
     config
 });
+const liveSpeechService = createLiveSpeechService({
+    apiKey: config.lovableApiKey,
+    allowedOrigins: config.frontendOrigins
+});
 const app = createApp({
     config,
     assistantProvider,
     authorizeCapability,
     entitlementService,
-    taskService
+    taskService,
+    liveSpeechService
 });
-
-void taskService.processDueTasks().catch((error) => {
-    console.error("Could not perform initial task scheduler scan.", {
-        error: error?.message || "Unknown scheduler error"
-    });
-});
-void entitlementService.reconcileAllAccounts().catch((error) => {
-    console.error("Could not reconcile account trials.", {
-        error: error?.message || "Unknown entitlement error"
-    });
-});
-const taskScheduler = setInterval(() => {
+function startAccountMaintenance() {
+    if (config.nodeEnv === "development") return null;
     void taskService.processDueTasks().catch((error) => {
-        console.error("Could not poll scheduled tasks.", {
+        console.error("Could not perform initial task scheduler scan.", {
             error: error?.message || "Unknown scheduler error"
         });
     });
@@ -60,9 +56,28 @@ const taskScheduler = setInterval(() => {
             error: error?.message || "Unknown entitlement error"
         });
     });
-}, config.taskSchedulerPollMs);
-taskScheduler.unref?.();
+    return setInterval(() => {
+        void taskService.processDueTasks().catch((error) => {
+            console.error("Could not poll scheduled tasks.", {
+                error: error?.message || "Unknown scheduler error"
+            });
+        });
+        void entitlementService.reconcileAllAccounts().catch((error) => {
+            console.error("Could not reconcile account trials.", {
+                error: error?.message || "Unknown entitlement error"
+            });
+        });
+    }, config.taskSchedulerPollMs);
+}
 
-app.listen(config.port, "0.0.0.0", () => {
+if (config.nodeEnv === "development") {
+    console.info("Firebase account and task maintenance is paused in development without credentials.");
+} else {
+    const taskScheduler = startAccountMaintenance();
+    taskScheduler?.unref?.();
+}
+
+const server = app.listen(config.port, "0.0.0.0", () => {
     console.info(`DIVE backend listening on port ${config.port}.`);
 });
+liveSpeechService.attach(server);

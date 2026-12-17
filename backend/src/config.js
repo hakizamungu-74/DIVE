@@ -74,6 +74,14 @@ export function loadConfig(env = process.env) {
     if (!/^[A-Za-z0-9._-]+$/.test(geminiModel)) {
         throw new Error("GEMINI_MODEL contains unsupported characters.");
     }
+    if (nodeEnv === "production") {
+        if (!env.FIREBASE_PROJECT_ID?.trim()) {
+            throw new Error("FIREBASE_PROJECT_ID is required in production.");
+        }
+        if (!env.GEMINI_API_KEY?.trim()) {
+            throw new Error("GEMINI_API_KEY is required in production.");
+        }
+    }
 
     return Object.freeze({
         nodeEnv,
@@ -81,6 +89,7 @@ export function loadConfig(env = process.env) {
         frontendOrigins: parseFrontendOrigins(env.FRONTEND_ORIGINS || "", nodeEnv),
         firebaseProjectId: env.FIREBASE_PROJECT_ID?.trim() || undefined,
         geminiApiKey: env.GEMINI_API_KEY?.trim() || undefined,
+        lovableApiKey: env.LOVABLE_API_KEY?.trim() || undefined,
         geminiModel,
         geminiTimeoutMs: readInteger(env, "GEMINI_TIMEOUT_MS", 90_000, 5_000, 180_000),
         enabledAiCapabilities: readEnabledCapabilities(env.ENABLED_AI_CAPABILITIES),

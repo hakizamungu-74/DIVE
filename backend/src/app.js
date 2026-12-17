@@ -6,6 +6,7 @@ import { AppError, errorHandler, notFoundHandler } from "./errors.js";
 import { createAssistantRouter } from "./routes/assistant.js";
 import { createAccountRouter } from "./routes/account.js";
 import { createTaskRouter } from "./routes/tasks.js";
+import { createVoiceRouter } from "./routes/voice.js";
 
 export function createApp({
     config,
@@ -13,7 +14,8 @@ export function createApp({
     authorizeCapability,
     assistantProvider,
     entitlementService,
-    taskService
+    taskService,
+    liveSpeechService
 } = {}) {
     if (!config || !Array.isArray(config.frontendOrigins)) {
         throw new Error("Application configuration with frontendOrigins is required.");
@@ -60,6 +62,14 @@ export function createApp({
         verifyIdToken,
         taskService
     }));
+    if (liveSpeechService) {
+        app.use("/api/voice", createVoiceRouter({
+            config,
+            verifyIdToken,
+            authorizeCapability,
+            liveSpeechService
+        }));
+    }
     app.use(notFoundHandler);
     app.use(errorHandler);
 

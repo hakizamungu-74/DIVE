@@ -49,3 +49,17 @@ test("assistant rate limits can be configured from environment values", () => {
     assert.equal(config.assistantRateLimitWindowMs, 120_000);
     assert.equal(config.assistantRateLimitMax, 5);
 });
+
+test("production configuration requires Firebase project and Gemini credentials", () => {
+    assert.throws(() => loadConfig({
+        NODE_ENV: "production",
+        FRONTEND_ORIGINS: "https://dive.example"
+    }), /FIREBASE_PROJECT_ID/);
+
+    assert.throws(() => loadConfig({
+        NODE_ENV: "production",
+        FRONTEND_ORIGINS: "https://dive.example",
+        FIREBASE_PROJECT_ID: "dive-production",
+        GEMINI_API_KEY: ""
+    }), /GEMINI_API_KEY/);
+});
